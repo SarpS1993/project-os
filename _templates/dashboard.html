@@ -4,22 +4,250 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ProjectOS · $mode</title>
 <style>
-*{box-sizing:border-box}body{background:#f7f6f1;color:#182b28;max-width:1080px;margin:auto;padding:5vw;font:17px/1.5 system-ui,sans-serif}
-header,section,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-header{margin-bottom:40px;font-size:21px}b{letter-spacing:-1px}b:before{content:"";display:inline-block;background:#00735f;width:15px;height:15px;margin-right:8px;border-radius:4px}
-small,time,footer{font:600 12px/1.5 ui-monospace,monospace;text-transform:uppercase;letter-spacing:1px;color:#51655c}
-main{padding:clamp(20px,5vw,48px);background:#123d34;color:white;border-radius:14px}
-main small{color:#d8fba3}h1{font-size:clamp(32px,5vw,60px);letter-spacing:-.05em;line-height:1.08;margin:12px 0}
-section{padding:34px 0 16px}article{display:grid;grid-template-columns:32% 1fr auto;gap:22px;border-top:1px solid #c8d0ca;padding:23px 10px;align-items:baseline}
-.Focus{background:#ebf1df;border-left:4px solid #10755e;padding-left:15px}
-.Done{color:#506259}h2,p{margin:4px 0;font-size:18px}a{color:#005d50;text-underline-offset:4px}
-aside{color:#943717;margin-top:8px}footer{border-top:1px solid #c8d0ca;padding-top:22px}
-p,h1,h2,aside{overflow-wrap:anywhere}
-@media(max-width:720px){article{grid-template-columns:1fr;gap:10px}header{margin-bottom:24px}}
+:root{color-scheme:dark;--accent:#94f5d2;--muted:#a3a8b0;--line:#ffffff16;--panel:#131518}
+*{box-sizing:border-box}
+body{margin:auto;width:min(90%,1152px);background:#0a0b0d;color:#f5f6f7;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.012em}
+h1,h2,p{margin:0}
+a,button{color:inherit;text-decoration:none;transition:background .18s,color .18s,transform .28s cubic-bezier(.2,1.6,.4,1)}
+button{cursor:pointer;background:none;border:0;padding:0;font:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+header,nav,section,.brand,.commands,header button{display:flex;align-items:center}
+header,section{justify-content:space-between}
+header{min-height:96px;gap:32px}
+.brand{font-size:21px;font-weight:650;letter-spacing:-.032em;gap:12px}
+.brand svg{width:32px;fill:var(--accent)}
+a:hover,.commands button:hover{color:var(--accent)}
+header button{border:1px solid #ffffff24;background:var(--panel);border-radius:9px;padding:7px 11px;gap:12px;color:#ccd0d6}
+kbd{font:13px -apple-system,sans-serif}
+main{position:relative;isolation:isolate;min-height:260px;overflow:hidden;padding:40px 4%;background:radial-gradient(ellipse 42% 100% at 81% 56%,#173b36,transparent),linear-gradient(115deg,#16191c,#101516);border-radius:22px;border:1px solid #ffffff20}
+canvas{position:absolute;right:0;top:0;width:58%;height:100%;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 38%)}
+small{display:flex;align-items:center;gap:9px;color:var(--muted);font:500 11px/1.5 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.1em}
+small:before{content:"";width:7px;height:7px;border-radius:50%;border:1px solid currentColor}
+main small,.Focus small{color:var(--accent)}
+main small:before,.Focus small:before{background:currentColor;box-shadow:0 0 0 4px #94f5d213,0 0 16px #94f5d255}
+main small{letter-spacing:.15em;font-size:12px}
+h1{font-size:clamp(42px,5vw,68px);font-weight:550;letter-spacing:-.042em;line-height:1.07;margin:16px 0 12px}
+main p{max-width:min(53%,510px);font-size:17px;color:#c6cbd0;text-wrap:balance}
+main a{display:inline-block;margin-top:28px;padding:11px 21px;border-radius:10px;background:var(--accent);color:#08241c;font-size:15px;font-weight:600;white-space:pre;word-spacing:10px}
+main a:hover{color:#08241c;background:#b2ffe3;transform:translateY(-2px)}
+section{margin:36px 0 18px;gap:16px;flex-wrap:wrap}
+h2{font-size:19px;font-weight:580;letter-spacing:-.022em}
+section h2{font-size:25px}
+section span{color:var(--muted);font-weight:400;font-size:20px}
+section nav{background:#121417;border:1px solid var(--line);border-radius:12px;padding:4px;gap:2px}
+section button{padding:7px 16px;font-size:13px;font-weight:500;color:#b5bac2;border-radius:8px}
+button:hover{background:#ffffff0b;color:white}
+button[aria-pressed=true]{color:var(--accent);background:#94f5d217;box-shadow:inset 0 0 0 1px #94f5d221}
+.list{border:1px solid var(--line);border-radius:18px;background:#111316}
+article{display:grid;grid-template-columns:30% 1fr 112px;gap:32px;align-items:center;padding:22px 28px;transition:background .2s;overflow-wrap:anywhere}
+article[hidden]{display:none}
+article:not([hidden])~article{border-top:1px solid var(--line)}
+article:hover{background:#ffffff04}
+article h2{margin:4px 0 1px}
+article p{font-size:15px;color:#cbd0d5;text-wrap:pretty}
+.Focus a{color:var(--accent)}
+.Done small:before{background:currentColor}
+footer{padding:24px 0 40px}
+.commands{gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:20px;color:#62676e}
+strong{font-size:16px;color:white;margin-right:12px}
+.commands button{padding:7px;color:#d4d7db;border-radius:6px;font-size:14px}
+dialog{background:#181b1e;color:white;border:1px solid #ffffff26;border-radius:16px;width:min(92%,520px);padding:12px;box-shadow:0 24px 80px #0009}
+dialog::backdrop{background:#0009;backdrop-filter:blur(6px)}
+input{font:inherit;background:transparent;color:white;border:0;padding:12px;width:100%;margin-bottom:8px}
+dialog a,dialog button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:8px}
+dialog a:hover,dialog a:focus-visible{background:#94f5d216;color:var(--accent)}
+#results{max-height:50vh;overflow:auto}
+output{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--accent);color:#08241c;padding:10px 16px;border-radius:12px}
+output:empty{display:none}
+@media(max-width:850px){
+ header{gap:18px}article{padding:20px;gap:18px;grid-template-columns:29% 1fr 104px}
+}
+@media(max-width:720px){
+ header{flex-wrap:wrap;padding:20px 0 12px;gap:8px}header nav{order:3;margin:0;width:100%;justify-content:space-between;gap:4px}
+ main{padding:26px 22px}main p{max-width:100%;font-size:16px}canvas{height:110px;width:59%;top:auto;bottom:0;mask-image:linear-gradient(90deg,transparent,#000 65%);opacity:.8}
+ h1{font-size:clamp(32px,9vw,46px);overflow-wrap:anywhere}
+ section{margin:26px 0 14px;gap:12px}section nav{width:100%;flex-wrap:wrap}section button{flex:auto;padding:9px 4px}
+ article{grid-template-columns:1fr;gap:12px}
+ .commands{gap:4px;justify-content:center}.commands strong{width:100%;text-align:center;margin:0}.commands button{padding:8px 4px}
+}
+@media(max-width:365px){
+ .commands{display:grid;grid-template-columns:1fr 1fr;font-size:0}
+ .commands i{display:none}
+ .commands strong{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;transform:none!important}output{left:10%}}
+[hidden]{display:none}
+header small{margin-left:auto}
+header small:before,article div+div small:before{display:none}
+h1,main p,small{overflow-wrap:anywhere}
+h1{max-width:65%}
+article a{text-decoration:underline;text-underline-offset:4px;text-decoration-color:#ffffff40}
+article div+div small{margin-bottom:5px}
+time,footer,.hint,.list>p{color:var(--muted);font-size:14px}
+time{text-align:right}
+aside{margin-top:8px;color:#ffcaac}
+.hint{margin-bottom:14px}
+.list>p{padding:24px}
+@media(max-width:720px){
+ header small{order:3;width:100%;margin:4px 0}
+ h1{max-width:none}
+ main{min-height:210px}
+ time{text-align:left}
+}
 </style>
-<header><b>ProjectOS</b><small>$mode / Local snapshot</small></header>
-<main><small>Current focus</small><h1>$focus</h1></main>
-<section><strong>Portfolio · $count</strong><small>Open a project to read its handoff</small></section>
-$cards
-<footer><span>ProjectOS / Sarp</span><span>Brief me &nbsp;·&nbsp; Where were we? &nbsp;·&nbsp; I'm done</span></footer>
+<header>
+ <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M1 14 12 3h19l-7 7H14l-4 4zm0 15 7-7h10l4-4h9L20 29zM6 20l8-8h12l-8 8z"/></svg>ProjectOS</div>
+ <small>$mode / Local snapshot</small>
+ <button id="search" hidden aria-label="Search projects" aria-keyshortcuts="Meta+k Control+k"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M12.5 12.5 18 18"/></svg><kbd>⌘ K</kbd></button>
+</header>
+<main><canvas aria-hidden="true"></canvas><small>Current focus</small><h1>$focus</h1></main>
+<section>
+ <h2>Portfolio <span>· $count</span></h2>
+ <nav hidden aria-label="Filter portfolio"><button aria-pressed="true">All</button></nav>
+</section>
+<p class="hint">Open a project to read its handoff</p>
+<div class="list">$cards</div>
+<footer>
+ <div class="commands"><strong>ProjectOS / Sarp</strong><button>Brief me</button><i>/</i><button>Where were we?</button><i>/</i><button>I'm done</button></div>
+</footer>
+<output></output>
+<dialog aria-label="Quick navigation"><input type="search" placeholder="Search projects" aria-label="Search projects" autofocus><div id="results"></div><form method="dialog"><button>Close</button></form></dialog>
+<script>
+const all = selector => [...document.querySelectorAll(selector)]
+const rows = all('article')
+const current = document.querySelector('article.Focus')
+if (current){
+  const resume = current.querySelector('a').cloneNode(true)
+  resume.textContent = 'Resume →'
+  document.querySelector('main').append(current.querySelector('p').cloneNode(true),resume)
+}
+const nav = document.querySelector('section nav')
+for (const state of new Set(rows.map(row => row.className))){
+  const button = document.createElement('button')
+  button.textContent = state
+  button.setAttribute('aria-pressed','false')
+  nav.append(button)
+}
+nav.hidden = nav.children.length < 3
+document.querySelector('#search').hidden = !rows.length
+const filters = all('section button')
+filters.forEach(button => button.onclick = () => {
+  filters.forEach(item => item.setAttribute('aria-pressed',String(item===button)))
+  rows.forEach(row => row.hidden = button!==filters[0] && row.className!==button.textContent)
+})
+
+const dialog = document.querySelector('dialog')
+const input = dialog.querySelector('input')
+const results = document.querySelector('#results')
+const links = all('article a').map(link => link.cloneNode(true))
+function matchLinks(){
+  const query = input.value.trim().toLowerCase()
+  results.replaceChildren(...links.filter(link => link.textContent.toLowerCase().includes(query)))
+  if (!results.childElementCount) results.textContent = 'No matches'
+  results.scrollTop = 0
+}
+function showSearch(){
+  input.value = ''
+  matchLinks()
+  dialog.showModal()
+  input.focus()
+}
+document.querySelector('#search').onclick = showSearch
+input.oninput = matchLinks
+document.addEventListener('keydown', event => {
+  if (rows.length && (event.metaKey || event.ctrlKey) && event.key.toLowerCase()==='k'){
+    event.preventDefault()
+    if (dialog.open) dialog.close()
+    else showSearch()
+  }
+})
+dialog.onkeydown = event => {
+  if (event.key==='Enter' && event.target===input) results.firstElementChild?.click()
+  if (['ArrowDown','ArrowUp'].includes(event.key)){
+    event.preventDefault()
+    const items = [input,...results.children]
+    items[(items.indexOf(event.target)+(event.key==='ArrowDown'?1:items.length-1))%items.length].focus()
+  }
+}
+dialog.onclick = event => {
+  if (event.target.closest('a')) dialog.close()
+}
+const message = document.querySelector('output')
+let timer
+all('.commands button').forEach(button => {
+  button.title = 'Copy “'+button.textContent+'”'
+  button.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(button.textContent)
+      message.textContent = 'Copied “'+button.textContent+'”'
+    } catch {
+      const selection = window.getSelection()
+      selection.selectAllChildren(button)
+      message.textContent = 'Press Ctrl+C or ⌘C to copy'
+    }
+    clearTimeout(timer)
+    timer = setTimeout(()=>message.textContent='',2400)
+  }
+})
+
+// Project the rotating ribbon onto the fixed grid.
+const canvas = document.querySelector('canvas')
+const ctx = canvas.getContext('2d')
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+let visible = false, frame = 0, last = 0, phase = 0
+const revolutionMs = 24000
+
+function draw(){
+  ctx.clearRect(0,0,680,320)
+  const c = Math.cos(phase), s = Math.sin(phase)
+  // Rotate each cross-section in the vertical/depth plane about its center.
+  const offsets = [45*c-50*s, -132.5*c-125*s, -85*c+115*s, 42.5*c+50*s,
+                   140.5*c, -80*c-130*s, -42.5*c+60*s]
+  ctx.strokeStyle = '#b2ffe509'
+  for(let x=0;x<680;x+=40) for(let y=0;y<320;y+=40) ctx.strokeRect(x,y,40,40)
+  for(let i=0;i<=84;i++){
+    const t=i/84
+    const u = 2*t-1
+    ctx.beginPath()
+    ctx.moveTo(-10,280+u*offsets[0])
+    ctx.bezierCurveTo(180,132.5+u*offsets[1],245,165+u*offsets[2],392,152.5+u*offsets[3])
+    ctx.bezierCurveTo(505,142.5+u*offsets[4],580,u*offsets[5],710,92.5+u*offsets[6])
+    ctx.lineWidth=.85
+    ctx.strokeStyle='rgba(148,245,210,'+(.22+.55*Math.pow(Math.cos(t*Math.PI),6))+')'
+    ctx.stroke()
+  }
+}
+
+function animate(now){
+  frame = requestAnimationFrame(animate)
+  if (now-last < 32) return
+  phase = (phase + (now-last)*2*Math.PI/revolutionMs) % (2*Math.PI)
+  last = now
+  draw()
+}
+function syncMotion(){
+  cancelAnimationFrame(frame)
+  frame = 0
+  if (reduced.matches || document.hidden || !visible){
+    if (reduced.matches) phase = 0
+    draw()
+    return
+  }
+  last = performance.now()
+  frame = requestAnimationFrame(animate)
+}
+reduced.addEventListener('change',syncMotion)
+document.addEventListener('visibilitychange',syncMotion)
+new IntersectionObserver(([entry])=>{
+  visible = entry.isIntersecting
+  syncMotion()
+}).observe(canvas)
+new ResizeObserver(()=>{
+  const scale = Math.min(2,window.devicePixelRatio)
+  canvas.width = canvas.clientWidth*scale
+  canvas.height = canvas.clientHeight*scale
+  ctx.setTransform(canvas.width/680,0,0,canvas.height/320,0,0)
+  draw()
+}).observe(canvas)
+</script>
 </html>
