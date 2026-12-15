@@ -31,7 +31,9 @@ Enter a project name and goal. Press Enter to accept the defaults. ProjectOS cre
 
 > Read AGENTS.md. Brief me on my project and help me take the first step.
 
-Open `workspace/Dashboard.html` in a browser to see your focus and next actions.
+Open `workspace/Dashboard.html` in a browser to see your focus and next actions. Select **Knowledge map** to explore projects, briefs, stages and latest handoffs. The map works offline with no extra installation. Keep both generated HTML files private. They contain workspace data.
+
+Already using ProjectOS? After updating, run `python projectos.py refresh` once to add the map.
 
 ## Your first session
 
@@ -55,6 +57,7 @@ The **AI OS** workflow manages focus, decisions, handoffs and weekly reviews acr
 ```text
 workspace/
   Dashboard.html
+  Knowledge-map.html
   Preferences.md
   Focus.txt
   projects/

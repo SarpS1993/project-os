@@ -50,6 +50,6 @@ python projectos.py new newsletter --goal "Publish a monthly essay" --stage outl
 | Command | Purpose |
 |---|---|
 | `python projectos.py weekly` | Read the last seven days of results |
-| `python projectos.py refresh` | Rebuild the dashboard |
-| `python projectos.py audit` | Check saved evidence, handoffs, stage instructions and dashboard consistency |
+| `python projectos.py refresh` | Rebuild the dashboard and Knowledge map |
+| `python projectos.py audit` | Check saved evidence, handoffs, stage instructions and both generated pages |
 | `python projectos.py save --help` | View every save option |

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Knowledge map · ProjectOS</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#ebeff9;background:#10141e;font:14px/1.5 system-ui;--rule:#283142;--low:#abb7ca;--mint:#71e1c4}
+header,nav,.tools,.row{display:flex;align-items:center;gap:12px}
+header{height:74px;padding:0 24px;border-bottom:1px solid var(--rule)}
+h1,h2,p{margin:0}h1{font-size:20px;letter-spacing:-.6px}h2{font-size:22px;letter-spacing:-.6px;line-height:1.24;margin:7px 0 12px}
+a{color:var(--mint);text-decoration:none}a:hover{text-decoration:underline}
+header a{padding-right:18px;border-right:1px solid var(--rule)}
+input,button,select{font:inherit;color:inherit;background:#18202f;border:1px solid #334056;border-radius:9px;padding:8px 12px;cursor:pointer}
+input{cursor:text;margin-left:auto;width:min(24vw,300px)}input::placeholder{color:var(--low)}
+button:hover,select:hover{background:#26334a} :focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+main{display:grid;grid-template-columns:1fr clamp(280px,24vw,360px);height:calc(100dvh - 74px)}
+section{position:relative;min-width:0;background:radial-gradient(#859ed018 .8px,transparent 1px) 0 0/22px 22px,radial-gradient(ellipse at center,#141e32,#0b101a 76%)}
+#field{position:absolute;inset:50px 0 62px;overflow:hidden;touch-action:none;cursor:grab}
+#field:active{cursor:grabbing}nav,.tools{position:absolute;left:20px;right:20px;flex-wrap:wrap;font-size:12px;color:var(--low)}
+nav{top:17px}.tools{bottom:15px;gap:6px}.tools button{min-width:38px;font-size:15px;padding:6px 10px}
+#count{margin-left:auto}#zoom{width:50px;text-align:center}
+i{display:inline-block;width:8px;height:8px;background:var(--c);border-radius:50%;margin-right:7px}
+svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+line{stroke:#465977;stroke-width:1.4}line.lit{stroke:#86decd;stroke-width:2}
+.node,.node:hover{position:absolute;transform:translate(-50%,-50%);background:transparent;border:none;padding:0;width:38px;height:38px;display:grid;place-items:center}
+.node i{margin:0;width:var(--d);height:var(--d);box-shadow:0 0 23px color-mix(in srgb,var(--c) 30%,transparent);border:1px solid #ffffff60}
+.node span{position:absolute;top:calc(50% + var(--d)/2 + 5px);font-size:13px;font-weight:500;line-height:16px;width:max-content;max-width:138px;overflow-wrap:anywhere;text-shadow:0 1px 3px #081122,0 0 4px #081122;background:#0f1624d9;border-radius:5px;padding:1px 4px}
+.node:hover i,.chosen i{outline:1.5px solid var(--c);outline-offset:5px}.chosen span{color:var(--c);font-weight:700}
+.dim{opacity:.23}.dim:hover,.dim:focus-visible{opacity:1}
+aside{overflow:auto;border-left:1px solid var(--rule);padding:24px 20px;overflow-wrap:anywhere}
+small{font-size:11px;text-transform:uppercase;letter-spacing:1.25px;color:var(--low);font-weight:650}
+p{white-space:pre-line;color:#bec9dc;margin-bottom:14px}
+.row{width:100%;background:none;border:none;text-align:left;padding:8px;gap:4px}.row i{flex:none}.row b{margin-left:auto;color:var(--low);font-weight:400;font-size:12px}
+h3{font-size:12px;color:var(--low);border-top:1px solid var(--rule);padding-top:16px;margin:20px 0 6px}
+#back{float:right;padding:3px 8px;font-size:12px}
+@media(max-width:760px){header{flex-wrap:wrap;height:auto;gap:8px;padding:12px}h1{font-size:17px}input{width:55%;margin:0}select{flex:1;min-width:0}main{display:block;height:auto}section{height:56dvh;min-height:375px}aside{border-top:1px solid var(--rule);padding:16px}nav{gap:7px;top:10px}nav,.tools{left:10px;right:10px}#count{width:100%}.node span{font-size:12px;max-width:105px}}
+</style>
+<header><a href="Dashboard.html">← Dashboard</a><h1>Knowledge map</h1><input type="search" placeholder="Search the map" aria-label="Search the map"><select aria-label="Filter by category"><option value="">All categories</option></select></header>
+<main><section aria-label="Connections"><nav></nav><div id="field"><svg aria-hidden="true"></svg></div>
+<div class="tools"><button id="minus" aria-label="Zoom out">−</button><span id="zoom"></span><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button><button id="reset">Reset</button><span id="count" aria-live="polite"></span></div></section><aside></aside></main>
+<script>
+'use strict';
+const data=/*DATA*/;
+const $=s=>document.querySelector(s), field=$('#field'), panel=$('aside'), search=$('input'), filter=$('select');
+const colors={Workspace:'#75e0c3',Project:'#9dacf9',Stage:'#f4bd79',Handoff:'#74c7ed'};
+const nodes=data.nodes, byId=new Map(nodes.map(n=>[n.id,n]));
+function el(parent,tag,text='',cls=''){
+ const e=document.createElement(tag);e.textContent=text;e.className=cls;parent.append(e);return e
+}
+function dot(parent,group){parent.style.setProperty('--c',colors[group]);el(parent,'i')}
+for(const group of new Set(nodes.map(n=>n.group))){
+ const label=el($('nav'),'span');dot(label,group);label.append(group);el(filter,'option',group)
+}
+for(const n of nodes)n.near=[];
+const edges=data.links.map(([from,to])=>{
+ const line=document.createElementNS('http://www.w3.org/2000/svg','line');$('svg').append(line);
+ const a=byId.get(from),b=byId.get(to);
+ a.near.push(b);b.near.push(a);
+ return {a,b,line}
+});
+let selected=null,scale=1,x=0,y=0,drag=null,matched=new Set();
+nodes.forEach(n=>{
+ n.btn=el(field,'button','','node');dot(n.btn,n.group);
+ n.btn.style.setProperty('--d',Math.min(32,13+n.near.length*3)+'px');
+ el(n.btn,'span',n.name);n.btn.title=n.name;n.btn.setAttribute('aria-label',n.name+' · '+n.detail);
+ n.btn.onclick=e=>{if(!e.detail)choose(n)};
+ n.btn.onfocus=()=>{if(n.btn.matches(':focus-visible')&&!drag)center(n)};
+});
+function layout(){
+ const root=byId.get('root');
+ root.x=root.y=0;
+ const total=nodes.length-1-root.near.length;
+ let start=-.72;
+ for(const project of root.near){
+  const leaves=project.near.filter(n=>n!==root);
+  const span=2*Math.PI*leaves.length/total;
+  const angle=start+span/2;
+  project.x=210*Math.cos(angle);project.y=150*Math.sin(angle);
+  leaves.forEach((n,i)=>{
+   const a=start+span*(i+.5)/leaves.length;
+   n.x=410*Math.cos(a);n.y=300*Math.sin(a)
+  });
+  start+=span
+ }
+ fit()
+}
+function fit(){
+ let xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y);
+ const l=Math.min(0,...xs),r=Math.max(0,...xs),u=Math.min(0,...ys),b=Math.max(0,...ys);
+ scale=Math.min(1.65,(field.clientWidth-152)/(r-l||1),(field.clientHeight-96)/(b-u||1));
+ x=field.clientWidth/2-scale*(l+r)/2;y=field.clientHeight/2-16-scale*(u+b)/2;draw()
+}
+function center(n){x=field.clientWidth/2-n.x*scale;y=field.clientHeight/2-n.y*scale;draw()}
+function draw(){
+ const labels=[];
+ for(const n of [...nodes].sort((a,b)=>(b===selected)-(a===selected)||matched.has(b)-matched.has(a)||b.near.length-a.near.length)){
+  n.cx=x+n.x*scale;n.cy=y+n.y*scale;
+  n.btn.style.left=n.cx+'px';n.btn.style.top=n.cy+'px';
+  const label=n.btn.lastChild;label.style.visibility='visible';
+  const box=label.getBoundingClientRect();
+  if(n!==selected&&!n.btn.matches(':hover,:focus-visible')&&labels.some(r=>box.left<r.right+4&&box.right>r.left-4&&box.bottom>r.top-3&&box.top<r.bottom+3))label.style.visibility='hidden';
+  else labels.push(box)
+ }
+ for(const {line,a,b} of edges)for(const [attr,v] of Object.entries({x1:a.cx,y1:a.cy,x2:b.cx,y2:b.cy}))line.setAttribute(attr,v);
+ $('#zoom').textContent=Math.round(scale*100)+'%'
+}
+function zoom(f,px=field.clientWidth/2,py=field.clientHeight/2){
+ const next=Math.min(6,Math.max(.05,scale*f));x=px+(x-px)*next/scale;y=py+(y-py)*next/scale;scale=next;draw()
+}
+function choose(n,move=false){selected=n;if(move&&n){scale=Math.max(scale,1);center(n)}update()}
+function list(title,items){
+ if(!items.length)return;
+ el(panel,'h3',title+' · '+items.length);
+ for(const n of items){
+  const row=el(panel,'button','','row');dot(row,n.group);row.append(['Stage','Handoff'].includes(n.group)?n.detail.split(/[ ·\n]/)[0]+' / '+n.name:n.name);el(row,'b',String(n.near.length));
+  row.onclick=()=>choose(n,true)
+ }
+}
+function update(){
+ const q=search.value.trim().toLowerCase(),s=selected;
+ matched=new Set(nodes.filter(n=>(!filter.value||filter.value===n.group)&&(n.name+' '+n.detail).toLowerCase().includes(q)));
+ const direct=s?s.near:[];
+ const second=[...new Set(direct.flatMap(n=>n.near))].filter(n=>n!==s&&!direct.includes(n));
+ for(const n of nodes){
+  n.btn.classList.toggle('chosen',n===s);
+  n.btn.classList.toggle('dim',s?n!==s&&!direct.includes(n)&&!second.includes(n):!matched.has(n))
+ }
+ for(const {a,b,line} of edges){
+  const lit=s===a||s===b;
+  line.setAttribute('class',(lit?'lit ':s||!matched.has(a)||!matched.has(b)?'dim ':''))
+ }
+ panel.replaceChildren();panel.scrollTop=0;
+ $('#count').textContent=matched.size+' of '+nodes.length+' nodes · '+edges.length+' saved links';
+ if(s){
+  el(panel,'button','All nodes').onclick=reset;panel.firstChild.id='back';
+  el(panel,'small',s.group);el(panel,'h2',s.name);el(panel,'p',s.detail);
+  if(s.url){const a=el(panel,'a','Open source ↗');a.href=s.url;a.target='_blank';a.rel='noopener'}
+  list('Direct',direct);list('Two steps away',second);
+  if(!direct.length)el(panel,'p','No saved connections.')
+ }else{
+  el(panel,'small','ProjectOS  /  Local');
+  el(panel,'h2',q||filter.value?'Search results':'Explore connections');
+  el(panel,'p',matched.size?'Select a node to see its links. Drag to rearrange or pan. Scroll to zoom.':'No matches. Clear the search or change category.');
+  list('Nodes by saved links',[...matched].sort((a,b)=>b.near.length-a.near.length||a.name.localeCompare(b.name)))
+ }
+ draw()
+}
+function reset(){search.value=filter.value='';selected=null;layout();update()}
+search.oninput=filter.onchange=()=>choose(null);
+$('#fit').onclick=fit;$('#reset').onclick=reset;$('#plus').onclick=()=>zoom(1.25);$('#minus').onclick=()=>zoom(.8);
+field.onwheel=e=>{e.preventDefault();const r=field.getBoundingClientRect();zoom(Math.exp(-e.deltaY*.004),e.clientX-r.left,e.clientY-r.top)};
+field.onpointerdown=e=>{
+ if(e.button)return;
+ const n=nodes.find(n=>n.btn.contains(e.target));drag={n,x:e.clientX,y:e.clientY,moved:false};field.setPointerCapture(e.pointerId)
+};
+field.onpointermove=e=>{
+ if(!drag)return;
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<4)return;
+ drag.moved=true;drag.x=e.clientX;drag.y=e.clientY;
+ if(drag.n){drag.n.x+=dx/scale;drag.n.y+=dy/scale}else{x+=dx;y+=dy}draw()
+};
+field.onpointerup=()=>{if(drag&&!drag.moved)choose(drag.n||null);drag=null};
+field.onpointercancel=()=>drag=null;
+window.onresize=fit;window.onkeydown=e=>{if(e.key==='Escape')reset()};
+layout();update()
+</script></html>

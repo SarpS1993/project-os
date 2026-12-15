@@ -73,6 +73,8 @@ output:empty{display:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;transform:none!important}output{left:10%}}
 [hidden]{display:none}
 header small{margin-left:auto}
+header a{display:flex;align-items:center;min-height:44px;color:var(--accent);font-size:14px}
+header a:hover,header a:focus-visible{text-decoration:underline}
 header small:before,article div+div small:before{display:none}
 h1,main p,small{overflow-wrap:anywhere}
 h1{max-width:65%}
@@ -93,6 +95,7 @@ aside{margin-top:8px;color:#ffcaac}
 <header>
  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M1 14 12 3h19l-7 7H14l-4 4zm0 15 7-7h10l4-4h9L20 29zM6 20l8-8h12l-8 8z"/></svg>ProjectOS</div>
  <small>$mode / Local snapshot</small>
+ <a href="Knowledge-map.html">Knowledge map</a>
  <button id="search" hidden aria-label="Search projects" aria-keyshortcuts="Meta+k Control+k"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M12.5 12.5 18 18"/></svg><kbd>⌘ K</kbd></button>
 </header>
 <main><canvas aria-hidden="true"></canvas><small>Current focus</small><h1>$focus</h1></main>

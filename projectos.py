@@ -1,6 +1,7 @@
 """ProjectOS: local portfolio and evidence-backed handoffs. Python 3.10+."""
 import argparse
 import hashlib
+import json
 import re
 import sys
 from datetime import date
@@ -233,8 +234,42 @@ def dashboard(base, rows):
         cards="\n".join(cards) or "<p>Use the new command to start a project.</p>").strip()
 
 
+def knowledge_map(base, rows):
+    nodes, links = [], []
+
+    def add(key, name, group, path, detail, parent=None):
+        target = inside(base, path)
+        require(target.is_file(), f"Missing map source: {target}")
+        nodes.append(dict(id=key, name=name, group=group, url=quote(path), detail=detail))
+        if parent:
+            links.append((parent, key))
+
+    add("root", "Portfolio", "Workspace", "CONTEXT.md",
+        "Select a project to explore its stages." if rows else "Run new to add a project.")
+    current = focus(base)
+    for name, row in rows:
+        folder = project(base, name)
+        key = "projects/" + name
+        state = "Focus" if name == current else row["Status"]
+        add(key, name, "Project", key + "/Brief.md", f"{state} · {row['Stage']}", "root")
+        add(key + "/latest", "Latest handoff", "Handoff",
+            history(folder)[-1].relative_to(base).as_posix(), f"{name}\nNext: {row['Next']}", key)
+        for stage in stages(folder):
+            label = "Current stage" if stage == row["Stage"] else "Stage"
+            add(key + "/" + stage, stage, "Stage", f"{key}/{stage}/CONTEXT.md",
+                f"{name} · {label}", key)
+
+    payload = json.dumps(dict(nodes=nodes, links=links)).replace("<", r"\u003c")
+    return read(TEMPLATES / "map.html").replace("/*DATA*/", payload).strip()
+
+
 def refresh(base):
-    write(inside(base, "Dashboard.html"), dashboard(base, portfolio(base)), replace=True)
+    rows = portfolio(base)
+    page = inside(base, "Dashboard.html")
+    graph = inside(base, "Knowledge-map.html")
+    html = dashboard(base, rows)
+    write(graph, knowledge_map(base, rows), replace=True)
+    write(page, html, replace=True)
 
 
 def prompt(message):
@@ -345,7 +380,10 @@ def main():
         if command == "audit":
             require(read(inside(base, "Dashboard.html")).strip() == dashboard(base, rows),
                     "Dashboard is stale. Run refresh.")
-            print(f"Verified {len(rows)} projects, contracts, handoffs, evidence and dashboard.")
+            graph = inside(base, "Knowledge-map.html")
+            require(graph.is_file() and read(graph).strip() == knowledge_map(base, rows),
+                    "Knowledge map is missing or stale. Run refresh.")
+            print(f"Verified {len(rows)} projects, contracts, handoffs, evidence, dashboard and knowledge map.")
             return
         print("Focus:", focus(base) or "unselected")
         for name, row in rows:
