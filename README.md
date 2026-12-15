@@ -4,6 +4,8 @@
 
 ProjectOS saves the last decision, the reason behind it and the next step for each project. Your AI assistant can start with a short summary and open the files it needs for the current task. That can reduce the tokens spent repeating background information.
 
+Every workspace includes a local dashboard and two interactive maps. The **Knowledge map** shows how projects, stages and handoffs fit together. The **Idea map** finds shared topics across files and suggests combinations you can explore.
+
 Created by **Sarp** · [MIT License](LICENSE) · Built with [ICM Architect](CREDITS.md)
 
 ## Get started
@@ -27,13 +29,22 @@ If your system uses `python3` or `py`, use that command in place of `python`.
 
 Enter a project name and goal. Press Enter to accept the defaults. ProjectOS creates your project folders, a brief, a session log, review criteria and a dashboard. Running `start` again preserves your work.
 
-**3. Open this folder in your AI assistant.** Use an assistant that can read local files and run commands. Paste this message.
+**3. Open `workspace/Dashboard.html` in your browser.** Both maps are ready to use offline. Select **Knowledge map** to open a project brief, stage instructions or the latest handoff. Select **Idea map** to explore tags and [try two sample ideas](#find-connections-across-your-work).
+
+**4. Connect an AI assistant if you want one.** Use an assistant that can read local files and run commands. Paste this message.
 
 > Read AGENTS.md. Brief me on my project and help me take the first step.
 
-Open `workspace/Dashboard.html` in a browser to see your focus and next actions. Select **Knowledge map** to explore projects, briefs, stages and latest handoffs. The map works offline with no extra installation. Keep both generated HTML files private. They contain workspace data.
+## Update an existing workspace
 
-Already using ProjectOS? After updating, run `python projectos.py refresh` once to add the map.
+Back up `workspace/` before updating. For a Git clone, run `git pull --ff-only` from the repository folder. For a ZIP install, extract the latest version into a new folder and copy your existing `workspace/` into it. Then run these commands from the updated folder.
+
+```sh
+python projectos.py refresh
+python projectos.py audit
+```
+
+Reopen the dashboard to see both maps. Keep all three HTML files private. The Idea map indexes files across the workspace, including filenames, titles and inferred keywords. Keep sensitive materials outside `workspace/`.
 
 ## Your first session
 
@@ -58,6 +69,8 @@ The **AI OS** workflow manages focus, decisions, handoffs and weekly reviews acr
 workspace/
   Dashboard.html
   Knowledge-map.html
+  Idea-map.html
+  ideas/                 # Created when you save your first idea
   Preferences.md
   Focus.txt
   projects/
@@ -82,12 +95,16 @@ Open **Idea map** on the dashboard. Select a file to explore its tags and
 ranked matches. Select a tag to search the map. A dashed line indicates a
 possible match or a draft's source. Drafts are local suggestions for review.
 
+Try these commands once in a sample workspace. The first two save ideas, each with a unique identifier. They share two tags, so the map connects them. The last two commands look up related sources and suggest combinations without saving anything.
+
 ```sh
 python projectos.py idea library --title "Library workshops" --summary "Teach reading through stories" --tags "learning, retention, storytelling"
 python projectos.py idea football --title "Football practice" --summary "Coach players with drills" --tags "learning, retention, football"
 python projectos.py related learning
 python projectos.py brainstorm retention
 ```
+
+Reload the dashboard and open **Idea map**. Select a draft to see its two sources. Each refresh generates up to five rule-based drafts when there are suitable matches.
 
 Ask your assistant to brainstorm using the results. The CLI works offline and
 generates draft combinations without a model. AI elaboration uses your chosen

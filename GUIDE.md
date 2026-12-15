@@ -11,7 +11,7 @@ python projectos.py brief
 python projectos.py resume field-guide
 ```
 
-The first project becomes your focus. Adding another project leaves your focus unchanged. Edit `workspace/Preferences.md` to tell your assistant how you like to work.
+The first project created with `start` in an empty workspace becomes your focus. Adding another project leaves your focus unchanged. Edit `workspace/Preferences.md` to tell your assistant how you like to work.
 
 ## Save a decision
 
@@ -45,13 +45,19 @@ python projectos.py init
 python projectos.py new newsletter --goal "Publish a monthly essay" --stage outline --criterion "Approve the argument" --stage draft --criterion "Verify sources" --next "Choose a topic"
 ```
 
+The `new` command leaves focus unchanged. Run `python projectos.py focus newsletter` to select this project.
+
+## Dashboard and maps
+
+Open `workspace/Dashboard.html` locally. **Knowledge map** links each project to its brief, latest handoff and stage instructions. **Idea map** explores topics across workspace files. Search, filter or select a node to inspect connections and available source links. Reload open pages after a refresh.
+
 ## Maintenance
 
 | Command | Purpose |
 |---|---|
 | `python projectos.py weekly` | Read the last seven days of results |
-| `python projectos.py refresh` | Rebuild the dashboard and Knowledge map |
-| `python projectos.py audit` | Check saved evidence, handoffs, stage instructions and both generated pages |
+| `python projectos.py refresh` | Rebuild the dashboard, Knowledge map and Idea map |
+| `python projectos.py audit` | Check saved evidence, handoffs, stage instructions and all three generated pages |
 | `python projectos.py save --help` | View every save option |
 
 ## Idea map
@@ -66,7 +72,7 @@ Keep the generated HTML files private and edit the original sources only.
 - The offline index uses filenames and up to 64 KiB of UTF-8 Markdown,
   plain text, RST, CSV and TSV per file. Other formats and Preferences.md
   receive metadata tags only. No OCR or binary content extraction occurs.
-  Dotfiles, hidden directories, linked files, virtual environments named venv,
+  Dot-prefixed files and folders, symbolic links, hard-linked files, virtual environments named venv,
   node_modules, Python caches and generated pages are excluded. Keep sensitive
   material outside workspace or in a dot-prefixed folder. Tags can reveal details.
 - Up to eight frequent keywords supplement explicit tags. Title and filename

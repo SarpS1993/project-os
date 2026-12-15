@@ -18,6 +18,12 @@ is the project status. This keeps history and current state together. The CLI de
 the portfolio dashboard from those files. Edit the stage instructions to fit the work.
 Keep the stage names and session files stable. Use a new save to correct a record.
 
+The dashboard links to `Knowledge-map.html` for project navigation and
+`Idea-map.html` for topic matches across the workspace. Save selected ideas
+in `workspace/ideas/` with the idea command. Generated drafts are temporary.
+Keep the workspace private. After editing sources manually, run
+`python projectos.py refresh` to rebuild the three HTML files.
+
 ## Check
-Run `python projectos.py audit` to verify recorded file hashes, contracts and dashboard.
+Run `python projectos.py audit` to verify recorded file hashes, contracts, dashboard and both maps.
 A human confirms that the deliverable meets the acceptance criterion.
