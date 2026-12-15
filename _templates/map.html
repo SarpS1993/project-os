@@ -30,7 +30,7 @@ line{stroke:#465977;stroke-width:1.4}line.lit{stroke:#86decd;stroke-width:2}
 aside{overflow:auto;border-left:1px solid var(--rule);padding:24px 20px;overflow-wrap:anywhere}
 small{font-size:11px;text-transform:uppercase;letter-spacing:1.25px;color:var(--low);font-weight:650}
 p{white-space:pre-line;color:#bec9dc;margin-bottom:14px}
-.row{width:100%;background:none;border:none;text-align:left;padding:8px;gap:4px}.row i{flex:none}.row b{margin-left:auto;color:var(--low);font-weight:400;font-size:12px}
+.row{width:100%;background:none;border:none;text-align:left;padding:8px;gap:4px}.row i{flex:none}.row b{max-width:52%;white-space:normal;overflow-wrap:anywhere}.row b{margin-left:auto;color:var(--low);font-weight:400;font-size:12px}
 h3{font-size:12px;color:var(--low);border-top:1px solid var(--rule);padding-top:16px;margin:20px 0 6px}
 #back{float:right;padding:3px 8px;font-size:12px}
 @media(max-width:760px){header{flex-wrap:wrap;height:auto;gap:8px;padding:12px}h1{font-size:17px}input{width:55%;margin:0}select{flex:1;min-width:0}main{display:block;height:auto}section{height:56dvh;min-height:375px}aside{border-top:1px solid var(--rule);padding:16px}nav{gap:7px;top:10px}nav,.tools{left:10px;right:10px}#count{width:100%}.node span{font-size:12px;max-width:105px}}
@@ -42,7 +42,7 @@ h3{font-size:12px;color:var(--low);border-top:1px solid var(--rule);padding-top:
 'use strict';
 const data=/*DATA*/;
 const $=s=>document.querySelector(s), field=$('#field'), panel=$('aside'), search=$('input'), filter=$('select');
-const colors={Workspace:'#75e0c3',Project:'#9dacf9',Stage:'#f4bd79',Handoff:'#74c7ed'};
+const colors={Draft:'#ffbc71',File:'#74c7ed',Idea:'#75e0c3',Workspace:'#75e0c3',Project:'#9dacf9',Stage:'#f4bd79',Handoff:'#74c7ed'};
 const nodes=data.nodes, byId=new Map(nodes.map(n=>[n.id,n]));
 function el(parent,tag,text='',cls=''){
  const e=document.createElement(tag);e.textContent=text;e.className=cls;parent.append(e);return e
@@ -52,11 +52,12 @@ for(const group of new Set(nodes.map(n=>n.group))){
  const label=el($('nav'),'span');dot(label,group);label.append(group);el(filter,'option',group)
 }
 for(const n of nodes)n.near=[];
-const edges=data.links.map(([from,to])=>{
+const edges=data.links.map(([from,to,reason])=>{
  const line=document.createElementNS('http://www.w3.org/2000/svg','line');$('svg').append(line);
  const a=byId.get(from),b=byId.get(to);
  a.near.push(b);b.near.push(a);
- return {a,b,line}
+ if(reason)line.setAttribute('stroke-dasharray','5 5');
+ return {a,b,line,reason}
 });
 let selected=null,scale=1,x=0,y=0,drag=null,matched=new Set();
 nodes.forEach(n=>{
@@ -67,6 +68,14 @@ nodes.forEach(n=>{
  n.btn.onfocus=()=>{if(n.btn.matches(':focus-visible')&&!drag)center(n)};
 });
 function layout(){
+ if(data.ideas){
+  const ordered=[...nodes].sort((a,b)=>b.near.length-a.near.length);
+  ordered.forEach((n,i)=>{
+   const radius=95*Math.sqrt(i);
+   n.x=1.5*radius*Math.cos(i*2.4);n.y=radius*Math.sin(i*2.4)
+  });
+  fit();return
+ }
  const root=byId.get('root');
  root.x=root.y=0;
  const total=nodes.length-1-root.near.length;
@@ -113,6 +122,10 @@ function list(title,items){
  el(panel,'h3',title+' · '+items.length);
  for(const n of items){
   const row=el(panel,'button','','row');dot(row,n.group);row.append(['Stage','Handoff'].includes(n.group)?n.detail.split(/[ ·\n]/)[0]+' / '+n.name:n.name);el(row,'b',String(n.near.length));
+  if(data.ideas&&selected){
+   const edge=edges.find(e=>(e.a===selected&&e.b===n)||(e.b===selected&&e.a===n));
+   if(edge)row.lastChild.textContent=edge.reason
+  }
   row.onclick=()=>choose(n,true)
  }
 }
@@ -130,18 +143,29 @@ function update(){
   line.setAttribute('class',(lit?'lit ':s||!matched.has(a)||!matched.has(b)?'dim ':''))
  }
  panel.replaceChildren();panel.scrollTop=0;
- $('#count').textContent=matched.size+' of '+nodes.length+' nodes · '+edges.length+' saved links';
+ $('#count').textContent=matched.size+' of '+nodes.length+' nodes · '+edges.length+(data.ideas?' connections':' saved links');
  if(s){
   el(panel,'button','All nodes').onclick=reset;panel.firstChild.id='back';
-  el(panel,'small',s.group);el(panel,'h2',s.name);el(panel,'p',s.detail);
+  el(panel,'small',s.group);el(panel,'h2',s.name);el(panel,'p',s.tags?s.id:s.detail);
+  if(s.tags){
+   const topics=el(panel,'div');
+   for(const tag of s.tags){
+    const button=el(topics,'button',tag);
+    button.onclick=()=>{filter.value='';search.value=tag;choose(null)}
+   }
+  }
   if(s.url){const a=el(panel,'a','Open source ↗');a.href=s.url;a.target='_blank';a.rel='noopener'}
-  list('Direct',direct);list('Two steps away',second);
+  list(data.ideas?'Matches and sources':'Direct',direct);list('Two steps away',second);
   if(!direct.length)el(panel,'p','No saved connections.')
  }else{
   el(panel,'small','ProjectOS  /  Local');
   el(panel,'h2',q||filter.value?'Search results':'Explore connections');
   el(panel,'p',matched.size?'Select a node to see its links. Drag to rearrange or pan. Scroll to zoom.':'No matches. Clear the search or change category.');
-  list('Nodes by saved links',[...matched].sort((a,b)=>b.near.length-a.near.length||a.name.localeCompare(b.name)))
+  if(data.ideas){
+   list('Generated drafts',[...matched].filter(n=>n.group==='Draft'));
+   list('Files and ideas',[...matched].filter(n=>n.group!=='Draft').sort((a,b)=>b.near.length-a.near.length));
+   if(!nodes.some(n=>n.group==='Draft'))el(panel,'p','Add distinct ideas sharing two or more tags to discover combinations.')
+  }else list('Nodes by saved links',[...matched].sort((a,b)=>b.near.length-a.near.length||a.name.localeCompare(b.name)))
  }
  draw()
 }

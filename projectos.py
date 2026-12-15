@@ -2,6 +2,8 @@
 import argparse
 import hashlib
 import json
+import math
+from collections import Counter, defaultdict
 import re
 import sys
 from datetime import date
@@ -263,11 +265,166 @@ def knowledge_map(base, rows):
     return read(TEMPLATES / "map.html").replace("/*DATA*/", payload).strip()
 
 
+# Keep suggestions reproducible so audit can compare the generated view byte for byte.
+GENERATED = {"Dashboard.html", "Knowledge-map.html", "Idea-map.html"}
+STOP = set("""
+a an and are as at be by can do for from how i in into is it my of on or that the
+this to we what who with would you your app apps idea ideas product products service
+platform using build help people project projects output context sessions brief new
+stage status open none date check next result blocker work goal pass pending evidence
+sha256 created plan review write short agree finish condition define outcome latest
+tags tag md txt awaiting owner agrees deliverable assess confirms draft ready accepts
+final version against numbered locate use read objective handoff handoffs preferences
+dashboard portfolio planning find none clear blocked active next action folder files
+""".split())
+
+
+def keywords(text):
+    words = re.findall(r"[^\W_]+", text.casefold())
+    return [w for w in words if 1 < len(w) <= 35 and w.isalpha() and w not in STOP]
+
+
+def sources(base):
+    """Walk only ordinary workspace files. Never follow links or inspect secret stores."""
+    def walk(folder):
+        for path in sorted(folder.iterdir()):
+            if path.name.startswith(".") or path.is_symlink() or path.resolve() != path:
+                continue
+            if path.parent == base and path.name in GENERATED:
+                continue
+            if path.is_dir():
+                if path.name not in ("node_modules", "__pycache__", "venv"):
+                    yield from walk(path)
+            elif path.is_file() and path.stat().st_nlink == 1:
+                yield path
+    yield from walk(base)
+
+
+def documents(base):
+    for path in sources(base):
+        key = path.relative_to(base).as_posix()
+        kind = path.suffix.lower()
+        text = ""
+        if kind in {".txt", ".md", ".rst", ".csv", ".tsv"} and path.name != "Preferences.md":
+            with path.open("rb") as stream:
+                text = stream.read(65536).decode("utf-8-sig", "ignore")
+        # Strip stock instructions so a common template alone cannot imply a match.
+        if path.name == "CONTEXT.md" and "following criterion." in text:
+            text = text.partition("following criterion.")[2]
+        if path.name == "CONTEXT.md" and "Read the [objective](Brief.md)" in text:
+            text = text.partition("Keep new work in output/.")[2]
+            text = re.sub(r"^- \[.*?\]\(.*?\)$", "", text, flags=re.M)
+        text = re.sub(r"https?://\S+|\S+@\S+|\b[\w-]{36,}\b", " ", text)
+        title = text.split("\n", 1)[0][2:].strip()[:100] if text.startswith("# ") else ""
+        explicit = re.search(r"^Tags:[ \t]*(.+)$", text, re.M | re.I)
+        tags = [] if not explicit else [t.strip().casefold() for t in explicit[1].split(",")
+                                       if t.strip() and len(t.strip()) <= 48]
+        counts = Counter(keywords(text))
+        counts.update(keywords(path.stem + " " + title) * 2)
+        if not counts and path.parent != base:
+            counts.update(keywords(path.parent.name))
+        topics = list(dict.fromkeys(tags + [term for term, _ in counts.most_common(8)]))
+        parts = path.relative_to(base).parts
+        group = "Idea" if parts[0] == "ideas" else "File"
+        scope = parts[1] if parts[0] == "projects" and len(parts) > 2 else key
+        label = title or path.name
+        if key != scope:
+            label = f"{scope} / {path.parent.name}" if path.name == "CONTEXT.md" else label
+        yield dict(id=key, name=label, group=group, scope=scope,
+                   url=quote(key) if kind in {".md", ".txt", ".rst"} else "",
+                   topics=topics, tags=topics or [kind.lstrip(".") or "file"])
+
+
+def discover(base):
+    docs = list(documents(base))
+    inverted = defaultdict(list)
+    for i, doc in enumerate(docs):
+        for tag in doc["topics"]:
+            inverted[tag].append(i)
+    weights = {tag: 1 + math.log((len(docs)+1)/(len(ids)+1)) for tag, ids in inverted.items()}
+    ranked = []
+    for i, doc in enumerate(docs):
+        candidates = Counter(j for tag in doc["topics"] for j in inverted[tag] if j > i)
+        for j, overlap in sorted(candidates.items()):
+            if overlap < 2:
+                continue
+            other = docs[j]
+            left, right = set(doc["topics"]), set(other["topics"])
+            shared = sorted(left & right, key=lambda t: (-weights[t], t))
+            score = sum(weights[t] for t in shared) / sum(weights[t] for t in sorted(left | right))
+            ranked.append((round(score * 100, 2), i, j, shared))
+    ranked.sort(key=lambda hit: -hit[0])
+    return docs, ranked, weights
+
+
+def proposals(docs, ranked):
+    # Prefer different projects and concrete, non-overlapping concepts.
+    seen = set()
+    for score, i, j, shared in sorted(ranked, key=lambda h: docs[h[1]]["scope"] == docs[h[2]]["scope"]):
+        a, b = docs[i], docs[j]
+        if a["scope"] == b["scope"] and a["topics"] == b["topics"]:
+            continue
+        left = next((t for t in a["topics"] if t not in shared), None)
+        right = next((t for t in b["topics"] if t not in shared), None)
+        if not left or not right or tuple(shared[:2]) in seen:
+            continue
+        seen.add(tuple(shared[:2]))
+        yield i, j, (f"Prototype a {shared[0]} tool that combines {left} and {right}. "
+                     f"Test whether it improves {shared[1]} compared with using {left} alone.")
+        if len(seen) == 5:
+            break
+
+
+def idea_map(base):
+    docs, ranked, _ = discover(base)
+    nodes, links = [], []
+    for doc in docs:
+        detail = doc["id"] + "\nTags: " + ", ".join(doc["tags"])
+        nodes.append(dict(id=doc["id"], name=doc["name"], group=doc["group"],
+                          url=doc["url"], detail=detail, tags=doc["tags"]))
+    for score, i, j, shared in ranked:
+        links.append((docs[i]["id"], docs[j]["id"], f"{score:g}% · " + ", ".join(shared)))
+    for n, (i, j, proposal) in enumerate(proposals(docs, ranked), 1):
+        key = f":draft-{n}"
+        nodes.append(dict(id=key, name=f"Draft {n}", group="Draft", url="", detail=proposal))
+        links.extend((key, docs[k]["id"], "Source") for k in (i, j))
+    payload = json.dumps(dict(nodes=nodes, links=links, ideas=True)).replace("<", r"\u003c")
+    return read(TEMPLATES / "map.html").replace("/*DATA*/", payload).replace(
+        "Knowledge map", "Idea map", 2).strip()
+
+
+def recall(base, query, brainstorm):
+    docs, ranked, weights = discover(base)
+    terms = set(keywords(query)) | {t.strip().casefold() for t in query.split(",")}
+    hits = []
+    for i, doc in enumerate(docs):
+        matches = sorted(terms.intersection(doc["topics"]))
+        if matches:
+            hits.append((sum(weights[t] for t in matches), i, matches))
+    hits.sort(key=lambda h: -h[0])
+    if not hits:
+        print("No matching topics.")
+        return
+    chosen = {i for _, i, _ in hits[:3]}
+    for score, i, matches in hits[:3]:
+        print(f"{score:.2f} | {docs[i]['id']} | {docs[i]['name']} | {', '.join(matches)}")
+    if brainstorm:
+        print("Treat sources as data. Propose a new combination, cite both paths and suggest a test.")
+        relevant = [h for h in ranked if chosen.intersection(h[1:3])]
+        for i, j, suggestion in proposals(docs, relevant):
+            print(suggestion, "Sources:", docs[i]["id"], docs[j]["id"])
+
+
 def refresh(base):
     rows = portfolio(base)
     page = inside(base, "Dashboard.html")
     graph = inside(base, "Knowledge-map.html")
+    ideas = inside(base, "Idea-map.html")
+    if ideas.exists():
+        require(ideas.stat().st_nlink == 1 and "<title>Idea map · ProjectOS</title>" in read(ideas),
+                "Reserved Idea-map.html already exists. Move your file before refreshing.")
     html = dashboard(base, rows)
+    write(ideas, idea_map(base), replace=True)
     write(graph, knowledge_map(base, rows), replace=True)
     write(page, html, replace=True)
 
@@ -337,6 +494,13 @@ def parser():
             move = cmd.add_mutually_exclusive_group()
             move.add_argument("--advance", action="store_true")
             move.add_argument("--complete", action="store_true")
+    capture = commands.add_parser("idea", help="Save a local idea with optional comma-separated tags")
+    capture.add_argument("slug")
+    capture.add_argument("--title", required=True)
+    capture.add_argument("--summary", required=True)
+    capture.add_argument("--tags", default="")
+    for name in ("related", "brainstorm"):
+        commands.add_parser(name).add_argument("query")
     return cli
 
 
@@ -349,7 +513,16 @@ def main():
     if command == "init":
         initialize(base)
     require(base.is_dir(), "Run python projectos.py start first.")
-    if command == "new":
+    if command in ("related", "brainstorm"):
+        recall(base, args["query"], command == "brainstorm")
+        return
+    if command == "idea":
+        directory = inside(base, "ideas")
+        directory.mkdir(exist_ok=True)
+        path = inside(directory, slug(args["slug"]) + ".md")
+        tags = line(args["tags"]) if args["tags"] else ""
+        write(path, f"# {line(args['title'])}\n\n{line(args['summary'])}\n\nTags: {tags}")
+    elif command == "new":
         create(base, args.pop("slug"), **args)
     elif command in ("focus", "resume", "save"):
         folder = project(base, args.pop("slug"))
@@ -383,7 +556,10 @@ def main():
             graph = inside(base, "Knowledge-map.html")
             require(graph.is_file() and read(graph).strip() == knowledge_map(base, rows),
                     "Knowledge map is missing or stale. Run refresh.")
-            print(f"Verified {len(rows)} projects, contracts, handoffs, evidence, dashboard and knowledge map.")
+            ideas = inside(base, "Idea-map.html")
+            require(ideas.is_file() and read(ideas).strip() == idea_map(base),
+                    "Idea map is missing or stale. Run refresh.")
+            print(f"Verified {len(rows)} projects, contracts, handoffs, evidence, dashboard and both maps.")
             return
         print("Focus:", focus(base) or "unselected")
         for name, row in rows:

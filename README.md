@@ -75,3 +75,23 @@ Every stage has a `CONTEXT.md` and an `output/` folder. A small local program ch
 The CLI works offline. Your assistant's own data settings still apply. The workspace is excluded from Git by default. Keep a separate backup. Sessions are saved on request. Closing a chat alone does not save it.
 
 [Command guide](GUIDE.md) · [Credits](CREDITS.md)
+
+## Find connections across your work
+
+Open **Idea map** on the dashboard. Select a file to explore its tags and
+ranked matches. Select a tag to search the map. A dashed line indicates a
+possible match or a draft's source. Drafts are local suggestions for review.
+
+```sh
+python projectos.py idea library --title "Library workshops" --summary "Teach reading through stories" --tags "learning, retention, storytelling"
+python projectos.py idea football --title "Football practice" --summary "Coach players with drills" --tags "learning, retention, football"
+python projectos.py related learning
+python projectos.py brainstorm retention
+```
+
+Ask your assistant to brainstorm using the results. The CLI works offline and
+generates draft combinations without a model. AI elaboration uses your chosen
+assistant and its data settings. Review what you share with that assistant.
+
+The local map includes filenames, topics and titles across projects. Keep
+the entire workspace private. See [indexing and limits](GUIDE.md#idea-map).

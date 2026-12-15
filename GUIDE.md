@@ -53,3 +53,32 @@ python projectos.py new newsletter --goal "Publish a monthly essay" --stage outl
 | `python projectos.py refresh` | Rebuild the dashboard and Knowledge map |
 | `python projectos.py audit` | Check saved evidence, handoffs, stage instructions and both generated pages |
 | `python projectos.py save --help` | View every save option |
+
+## Idea map
+
+Save ideas with `python projectos.py idea SLUG --title TITLE --summary SUMMARY`.
+Optional `--tags "one, two"` adds explicit topics. The file lives in
+`workspace/ideas/`. You can also add a `Tags: one, two` line to a note.
+After manual edits run `python projectos.py refresh`, then `python projectos.py audit`.
+Setup, saves and other dashboard refreshes rebuild the map automatically.
+Keep the generated HTML files private and edit the original sources only.
+
+- The offline index uses filenames and up to 64 KiB of UTF-8 Markdown,
+  plain text, RST, CSV and TSV per file. Other formats and Preferences.md
+  receive metadata tags only. No OCR or binary content extraction occurs.
+  Dotfiles, hidden directories, linked files, virtual environments named venv,
+  node_modules, Python caches and generated pages are excluded. Keep sensitive
+  material outside workspace or in a dot-prefixed folder. Tags can reveal details.
+- Up to eight frequent keywords supplement explicit tags. Title and filename
+  terms receive extra weight. Common English project terms are filtered.
+  Two shared topics create a possible link. Percentages measure weighted
+  overlap of the two tag sets, with more weight on uncommon terms.
+  They do not measure confidence. Large groups with identical tags can
+  produce many links. The map uses exact words, so synonyms can be missed.
+- `related QUERY` returns up to three sources ranked by matched topic weight.
+  `brainstorm QUERY` adds local draft combinations when possible. Ask your
+  assistant to brainstorm with the results for AI analysis.
+- On every refresh, up to five drafts combine shared and distinct topics,
+  prioritizing cross-project matches. Select a draft to trace both sources.
+  Drafts can change and never become decisions or saved ideas automatically.
+  Use the idea command to keep one. No background service or API key is needed.
