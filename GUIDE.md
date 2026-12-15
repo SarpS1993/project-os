@@ -1,0 +1,55 @@
+# Using ProjectOS from a terminal
+
+Run commands in the folder containing `projectos.py`. Use the project identifier printed by `brief`. For example, “Field Guide” becomes `field-guide`.
+
+## Start and resume
+
+```sh
+python projectos.py start --name "Field Guide" --goal "Write a guide to local cycling routes"
+python projectos.py focus field-guide
+python projectos.py brief
+python projectos.py resume field-guide
+```
+
+The first project becomes your focus. Adding another project leaves your focus unchanged. Edit `workspace/Preferences.md` to tell your assistant how you like to work.
+
+## Save a decision
+
+```sh
+python projectos.py save field-guide --result "Compared two routes" --decision "Lead with Canal" --why "It saves six minutes" --check pending --next "Write a one-page plan"
+```
+
+Close the terminal, open another in this folder and run `python projectos.py resume field-guide`. The decision, reason and next action come from the files in your workspace.
+
+## Approve a stage
+
+Write your plan in `workspace/projects/field-guide/01_plan/output/plan-v1.md`. Review it against the criterion in `01_plan/CONTEXT.md`. Once you accept the plan, run the following command.
+
+```sh
+python projectos.py save field-guide --result "Plan accepted" --check pass --evidence 01_plan/output/plan-v1.md --advance --next "Draft the first route"
+```
+
+- Evidence paths start at the project folder. Use a new filename for each revision.
+- A changed file stops resume. Restore the original bytes from a backup and keep any revision in a separate file.
+- Use `--blocker "Waiting for feedback"` to record a delay and `--clear-blocker` when resolved.
+- Use `--check pending` or `--check fail` to stay in the current stage.
+- Use `--complete` in place of `--advance` on the last stage. Both require accepted evidence and no blocker.
+- One person should write to a workspace at a time. A file check cannot determine whether a person approved the work.
+
+## Choose your own stages
+
+For an empty workspace, run `init`. Use `new` with a stage and a review criterion for each step.
+
+```sh
+python projectos.py init
+python projectos.py new newsletter --goal "Publish a monthly essay" --stage outline --criterion "Approve the argument" --stage draft --criterion "Verify sources" --next "Choose a topic"
+```
+
+## Maintenance
+
+| Command | Purpose |
+|---|---|
+| `python projectos.py weekly` | Read the last seven days of results |
+| `python projectos.py refresh` | Rebuild the dashboard |
+| `python projectos.py audit` | Check saved evidence, handoffs, stage instructions and dashboard consistency |
+| `python projectos.py save --help` | View every save option |

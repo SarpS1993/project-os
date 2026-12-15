@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProjectOS · $mode</title>
+<style>
+*{box-sizing:border-box}body{background:#f7f6f1;color:#182b28;max-width:1080px;margin:auto;padding:5vw;font:17px/1.5 system-ui,sans-serif}
+header,section,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{margin-bottom:40px;font-size:21px}b{letter-spacing:-1px}b:before{content:"";display:inline-block;background:#00735f;width:15px;height:15px;margin-right:8px;border-radius:4px}
+small,time,footer{font:600 12px/1.5 ui-monospace,monospace;text-transform:uppercase;letter-spacing:1px;color:#51655c}
+main{padding:clamp(20px,5vw,48px);background:#123d34;color:white;border-radius:14px}
+main small{color:#d8fba3}h1{font-size:clamp(32px,5vw,60px);letter-spacing:-.05em;line-height:1.08;margin:12px 0}
+section{padding:34px 0 16px}article{display:grid;grid-template-columns:32% 1fr auto;gap:22px;border-top:1px solid #c8d0ca;padding:23px 10px;align-items:baseline}
+.Focus{background:#ebf1df;border-left:4px solid #10755e;padding-left:15px}
+.Done{color:#506259}h2,p{margin:4px 0;font-size:18px}a{color:#005d50;text-underline-offset:4px}
+aside{color:#943717;margin-top:8px}footer{border-top:1px solid #c8d0ca;padding-top:22px}
+p,h1,h2,aside{overflow-wrap:anywhere}
+@media(max-width:720px){article{grid-template-columns:1fr;gap:10px}header{margin-bottom:24px}}
+</style>
+<header><b>ProjectOS</b><small>$mode / Local snapshot</small></header>
+<main><small>Current focus</small><h1>$focus</h1></main>
+<section><strong>Portfolio · $count</strong><small>Open a project to read its handoff</small></section>
+$cards
+<footer><span>ProjectOS / Sarp</span><span>Brief me &nbsp;·&nbsp; Where were we? &nbsp;·&nbsp; I'm done</span></footer>
+</html>
