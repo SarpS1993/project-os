@@ -11,7 +11,7 @@ h1,h2,p{margin:0}
 a,button{color:inherit;text-decoration:none;transition:background .18s,color .18s,transform .28s cubic-bezier(.2,1.6,.4,1)}
 button{cursor:pointer;background:none;border:0;padding:0;font:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-header,nav,section,.brand,.commands,header button{display:flex;align-items:center}
+header,nav,section,.brand,header button{display:flex;align-items:center}
 header,section{justify-content:space-between}
 header{min-height:96px;gap:32px}
 .brand{font-size:21px;font-weight:650;letter-spacing:-.032em;gap:12px}
@@ -48,9 +48,9 @@ article p{font-size:15px;color:#cbd0d5;text-wrap:pretty}
 .Focus a{color:var(--accent)}
 .Done small:before{background:currentColor}
 footer{padding:24px 0 40px}
-.commands{gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:20px;color:#62676e}
-strong{font-size:16px;color:white;margin-right:12px}
-.commands button{padding:7px;color:#d4d7db;border-radius:6px;font-size:14px}
+.commands{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.commands strong{grid-column:1/-1;font-size:16px;margin-bottom:4px;color:#f5f6f7}
+.commands button{min-height:44px;padding:8px;color:#d4d7db;border:1px solid var(--line);border-radius:8px;font-size:14px;overflow-wrap:anywhere}
 dialog{background:#181b1e;color:white;border:1px solid #ffffff26;border-radius:16px;width:min(92%,520px);padding:12px;box-shadow:0 24px 80px #0009}
 dialog::backdrop{background:#0009;backdrop-filter:blur(6px)}
 input{font:inherit;background:transparent;color:white;border:0;padding:12px;width:100%;margin-bottom:8px}
@@ -68,12 +68,7 @@ output:empty{display:none}
  h1{font-size:clamp(32px,9vw,46px);overflow-wrap:anywhere}
  section{margin:26px 0 14px;gap:12px}section nav{width:100%;flex-wrap:wrap}section button{flex:auto;padding:9px 4px}
  article{grid-template-columns:1fr;gap:12px}
- .commands{gap:4px;justify-content:center}.commands strong{width:100%;text-align:center;margin:0}.commands button{padding:8px 4px}
-}
-@media(max-width:365px){
- .commands{display:grid;grid-template-columns:1fr 1fr;font-size:0}
- .commands i{display:none}
- .commands strong{grid-column:1/-1}
+ .commands{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;transform:none!important}output{left:10%}}
 [hidden]{display:none}
@@ -108,7 +103,17 @@ aside{margin-top:8px;color:#ffcaac}
 <p class="hint">Open a project to read its handoff</p>
 <div class="list">$cards</div>
 <footer>
- <div class="commands"><strong>ProjectOS / Sarp</strong><button>Brief me</button><i>/</i><button>Where were we?</button><i>/</i><button>I'm done</button></div>
+ <div class="commands">
+  <strong>Ask your assistant</strong>
+  <button>Brief me</button>
+  <button>Let's work</button>
+  <button>I'm done</button>
+  <button>Weekly review</button>
+  <button>Where were we?</button>
+  <button>Set me up</button>
+  <button>Create a project</button>
+  <button>Audit my workspace</button>
+ </div>
 </footer>
 <output></output>
 <dialog aria-label="Quick navigation"><input type="search" placeholder="Search projects" aria-label="Search projects" autofocus><div id="results"></div><form method="dialog"><button>Close</button></form></dialog>
